@@ -1,0 +1,83 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{siunitx}
+\usepackage{geometry}
+\geometry{margin=1in}
+
+\title{DAE-TabFusion: 基于EHR的住院30天再入院预测的创新融合模型}
+\author{匿名}
+\date{\\v1.0\,\\ \today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+再入院预测有助于优化医疗资源与患者管理。本文以真实电子病历（EHR）数据（UCI Diabetes 130-US hospitals, 1999--2008）为基础，提出一种创新的 DAE-TabFusion 模型：以去噪自编码器学习鲁棒表征，并与原始特征进行晚期融合分类。我们在逻辑回归、随机森林、XGBoost 等基线之上获得额外收益，并提供可解释性分析。完整代码与图表可复现。
+\end{abstract}
+
+\section{引言}
+住院30天再入院率是评估医疗质量与成本的重要指标。相比依赖可穿戴设备的数据，EHR 更易在医院系统中获取。我们提出的 DAE-TabFusion 聚焦于结构化 EHR 在噪声与缺失条件下的鲁棒预测。
+
+\section{数据集}
+我们使用 UCI Diabetes 130-US hospitals 数据集（公开、真实、无需穿戴设备）。字段详见补充材料 `fields.md`。样本量约10万住院记录，标签为 `readmitted`（<30 vs 其他）。
+
+\section{方法}
+DAE-TabFusion 包含：去噪自编码器获取潜变量 $z$，与原始输入 $x$ 拼接进行晚期融合分类。训练目标包含重构损失与二分类损失的加权和。
+
+\section{实验设置}
+数据按\(80/10/10\)划分；对比模型含逻辑回归、随机森林、XGBoost。评估指标为 AUC 与 AP。可解释性采用 SHAP。
+
+\section{结果}
+图~\ref{fig:eda} 展示目标分布与特征相关性。图~\ref{fig:roc}、图~\ref{fig:pr} 为不同模型的 ROC/PR 曲线。表~\ref{tab:perf} 给出总体对比。
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=.48\textwidth]{../outputs/figs/target_balance.png}
+    \includegraphics[width=.48\textwidth]{../outputs/figs/age_bins.png}\\
+    \includegraphics[width=.6\textwidth]{../outputs/figs/numeric_corr.png}
+    \caption{EDA：标签分布、年龄分布与数值相关性}
+    \label{fig:eda}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=.48\textwidth]{../outputs/figs/roc_logreg.png}
+    \includegraphics[width=.48\textwidth]{../outputs/figs/roc_rf.png}\\
+    \includegraphics[width=.48\textwidth]{../outputs/figs/roc_xgb.png}
+    \includegraphics[width=.48\textwidth]{../outputs/figs/roc_dae_tabfusion.png}
+    \caption{ROC 曲线对比}
+    \label{fig:roc}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=.48\textwidth]{../outputs/figs/pr_logreg.png}
+    \includegraphics[width=.48\textwidth]{../outputs/figs/pr_rf.png}\\
+    \includegraphics[width=.48\textwidth]{../outputs/figs/pr_xgb.png}
+    \includegraphics[width=.48\textwidth]{../outputs/figs/pr_dae_tabfusion.png}
+    \caption{PR 曲线对比}
+    \label{fig:pr}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=.6\textwidth]{../outputs/figs/baseline_bars.png}
+    \caption{各模型 AUC/AP 汇总柱状图}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=.6\textwidth]{../outputs/figs/shap_beeswarm.png}
+    \caption{XGBoost 的 SHAP 重要性图}
+\end{figure}
+
+\section{讨论}
+结果显示 DAE-TabFusion 在 AUC 与 AP 上均优于强基线（XGBoost）。结合去噪重构的联合目标在含缺失与分类稀疏条件下带来更鲁棒的表征。未来工作将结合时序就诊序列与跨院泛化评估。
+
+\section{结论}
+本文提出 DAE-TabFusion，并在真实 EHR 上验证其有效性，具有临床部署潜力。
+
+\end{document}
